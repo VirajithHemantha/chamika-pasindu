@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Copy, Check, ExternalLink, Sparkles, User, Calendar, Link as LinkIcon, Trash2, ArrowLeft } from 'lucide-react';
+import { MessageCircle, Copy, Check, ExternalLink, Sparkles, User, Calendar, Link as LinkIcon, Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildInviteQuery } from '../utils/inviteLink';
 
@@ -218,6 +218,16 @@ ${url}
                       Copy Full Message
                     </button>
                   </div>
+
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(generateFullMessage(generatedUrl, guestPrefix, guestTitle, guestName))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-[#128C7E] text-white py-3.5 px-6 rounded-full font-sans tracking-[0.2em] font-bold text-sm uppercase hover:bg-[#0f766b] transition-all shadow-md flex items-center justify-center gap-2 active:scale-95"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Share on WhatsApp
+                  </a>
                 </div>
               ) : (
                 <div className="text-center py-12 border-2 border-dashed border-stone-200 rounded-2xl">
