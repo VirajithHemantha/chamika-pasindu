@@ -35,7 +35,7 @@ export const WishesSection: React.FC<WishesSectionProps> = ({ eventParam = 'both
       setFormData(prev => ({ ...prev, name: inviteeName }));
     }
   }, [inviteeName]);
-  const scriptUrl = "https://script.google.com/macros/s/AKfycbyLjR32BXVu98JEMqmTD3g1FqfSicHzdntG4QJQ5cMY3QlevO0yKkD7o-aPapCB2j8J/exec";
+  const scriptUrl = "https://script.google.com/macros/s/AKfycbyRZuhwuXm85feviA51U5gxOvaomouPDJk66RHI4SgtucBmf-UMRu-zBKI3mE9VpmQ1LA/exec";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

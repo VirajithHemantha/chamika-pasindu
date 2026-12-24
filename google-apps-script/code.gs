@@ -1,107 +1,47 @@
-const SPREADSHEET_ID = '1OGHbPO20YmI1Sp0FXOqrusgOy6UP_IDUZ0JFQKjVBp8';
+const SPREADSHEET_ID = '1STtwuzOKiMnnmdK59bXXCFTrdnqlfX2C6Ll0sNMXNf8';
+
+const TABS = {
+  RSVP: { headers: ['Timestamp', 'Full Name', 'Guests'], fields: ['fullName', 'guests'] },
+  WISH: { headers: ['Timestamp', 'Name', 'Message'], fields: ['name', 'message'] },
+};
+
+// Run this once from the editor: it asks for permission and creates both tabs.
+function setup() {
+  Object.keys(TABS).forEach(getSheet_);
+}
 
 function doPost(e) {
   try {
-    const payload = parsePayload_(e);
-    const sheetKey = String(payload.sheet || '').toUpperCase();
+    const data = (e && e.parameter) || {};
+    const key = String(data.sheet || '').toUpperCase();
+    if (!TABS[key]) return json_({ ok: false, error: 'Invalid sheet. Use RSVP or WISH.' });
 
-    if (sheetKey !== 'RSVP' && sheetKey !== 'WISH') {
-      return jsonResponse_({ ok: false, error: 'Invalid sheet. Use RSVP or WISH.' });
-    }
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet_(ss, sheetKey);
-
-    if (sheetKey === 'RSVP') {
-      ensureHeaders_(sheet, ['Timestamp', 'Full Name', 'Guests']);
-      sheet.appendRow([
-        new Date(),
-        payload.fullName || '',
-        payload.guests || '',
-      ]);
-    } else {
-      ensureHeaders_(sheet, ['Timestamp', 'Name', 'Message']);
-      sheet.appendRow([
-        new Date(),
-        payload.name || '',
-        payload.message || '',
-      ]);
-    }
-
-    return jsonResponse_({ ok: true });
+    const values = TABS[key].fields.map(function (field) { return clean_(data[field]); });
+    getSheet_(key).appendRow([new Date()].concat(values));
+    return json_({ ok: true });
   } catch (error) {
-    return jsonResponse_({
-      ok: false,
-      error: String(error && error.message ? error.message : error),
-    });
+    return json_({ ok: false, error: String(error) });
   }
 }
 
 function doGet() {
-  return jsonResponse_({
-    ok: true,
-    message: 'Wedding form endpoint is running.',
-  });
+  return json_({ ok: true, message: 'Wedding form endpoint is running.' });
 }
 
-function parsePayload_(e) {
-  const params = e && e.parameter ? e.parameter : {};
-
-  if (Object.keys(params).length > 0) {
-    return params;
-  }
-
-  const contents = e && e.postData && e.postData.contents ? e.postData.contents : '';
-  if (!contents) {
-    return {};
-  }
-
-  if (contents.indexOf('=') !== -1 && contents.indexOf('{') !== 0) {
-    return parseQueryString_(contents);
-  }
-
-  try {
-    return JSON.parse(contents);
-  } catch (_error) {
-    return {};
-  }
-}
-
-function parseQueryString_(query) {
-  const out = {};
-  const pairs = String(query).split('&');
-
-  for (let i = 0; i < pairs.length; i++) {
-    const part = pairs[i];
-    if (!part) continue;
-
-    const idx = part.indexOf('=');
-    const rawKey = idx >= 0 ? part.slice(0, idx) : part;
-    const rawValue = idx >= 0 ? part.slice(idx + 1) : '';
-    const key = decodeURIComponent(rawKey.replace(/\+/g, ' '));
-    const value = decodeURIComponent(rawValue.replace(/\+/g, ' '));
-
-    out[key] = value;
-  }
-
-  return out;
-}
-
-function getOrCreateSheet_(ss, name) {
-  let sheet = ss.getSheetByName(name);
-  if (!sheet) {
-    sheet = ss.insertSheet(name);
-  }
+function getSheet_(name) {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+  if (sheet.getLastRow() === 0) sheet.appendRow(TABS[name].headers);
   return sheet;
 }
 
-function ensureHeaders_(sheet, headers) {
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(headers);
-  }
+// Stops text typed by guests from running as a spreadsheet formula.
+function clean_(value) {
+  const text = String(value || '').trim();
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
 }
 
-function jsonResponse_(data) {
+function json_(data) {
   return ContentService
     .createTextOutput(JSON.stringify(data))
     .setMimeType(ContentService.MimeType.JSON);

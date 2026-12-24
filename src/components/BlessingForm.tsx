@@ -12,7 +12,7 @@ interface BlessingData {
 export function BlessingForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { register, handleSubmit, reset, formState: { errors } } = useForm<BlessingData>();
-  const scriptUrl = "https://script.google.com/macros/s/AKfycbxDDqMN28oCqMQVBYIG7QtWK9AKpXmtkzsKCY9uK9uatHN4FKJKspDkTwJtL03_BeEuUg/exec";
+  const scriptUrl = "https://script.google.com/macros/s/AKfycbyRZuhwuXm85feviA51U5gxOvaomouPDJk66RHI4SgtucBmf-UMRu-zBKI3mE9VpmQ1LA/exec";
 
   const onSubmit = async (data: BlessingData) => {
     setIsSubmitting(true);

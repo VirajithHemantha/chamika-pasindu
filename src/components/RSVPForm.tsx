@@ -15,7 +15,7 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ inviteeName = '', eventName 
     guests: '1',
   });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const scriptUrl = "https://script.google.com/macros/s/AKfycbyLjR32BXVu98JEMqmTD3g1FqfSicHzdntG4QJQ5cMY3QlevO0yKkD7o-aPapCB2j8J/exec";
+  const scriptUrl = "https://script.google.com/macros/s/AKfycbyRZuhwuXm85feviA51U5gxOvaomouPDJk66RHI4SgtucBmf-UMRu-zBKI3mE9VpmQ1LA/exec";
 
   useEffect(() => {
     if (inviteeName) {
