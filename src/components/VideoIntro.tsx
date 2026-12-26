@@ -112,7 +112,7 @@ export function VideoIntro({
           <>
             <video 
               className="intro-video"
-              src="/gemini_generated_video%20(8).mp4"
+              src="/intro-video.mp4"
               autoPlay 
               muted 
               loop 

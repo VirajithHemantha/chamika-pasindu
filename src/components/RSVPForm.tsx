@@ -1,7 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle, Loader2, Heart, Sparkles } from 'lucide-react';
+import { CheckCircle, Loader2, Heart, Minus, Plus, Send } from 'lucide-react';
 import { toast } from 'sonner';
+
+const MAX_GUESTS = 5;
+
+const labelClass = 'block text-lg font-semibold text-stone-600 mb-3 font-sinhala';
+const fieldClass =
+  'w-full bg-white px-5 py-4 rounded-2xl border border-brand-lavender/60 focus:ring-2 focus:ring-brand-lavender/30 focus:border-brand-plum outline-none transition-all duration-300 font-sinhala text-lg text-stone-700 placeholder:text-stone-400';
+const stepperClass =
+  'w-14 h-14 rounded-full border border-brand-lavender bg-brand-rose/50 text-brand-plum flex items-center justify-center transition-all duration-300 active:scale-95 disabled:opacity-40';
 
 interface RSVPFormProps {
   inviteeName?: string;
@@ -12,7 +20,8 @@ interface RSVPFormProps {
 export const RSVPForm: React.FC<RSVPFormProps> = ({ inviteeName = '', eventName = 'the celebration', eventParam = 'both' }) => {
   const [formData, setFormData] = useState({
     fullName: inviteeName,
-    guests: '1',
+    attending: true,
+    guests: 1,
   });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const scriptUrl = "https://script.google.com/macros/s/AKfycbyRZuhwuXm85feviA51U5gxOvaomouPDJk66RHI4SgtucBmf-UMRu-zBKI3mE9VpmQ1LA/exec";
@@ -23,81 +32,71 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ inviteeName = '', eventName 
     }
   }, [inviteeName]);
 
+  const postToSheet = (fields: Record<string, string>) => {
+    const payload = new FormData();
+    Object.entries(fields).forEach(([key, value]) => payload.append(key, value));
+    return fetch(scriptUrl, { method: 'POST', mode: 'no-cors', body: payload });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus('loading');
 
+    const fullName = formData.fullName.trim();
+
     try {
-
-      const payload = new FormData();
-      payload.append('sheet', 'RSVP');
-      payload.append('fullName', formData.fullName);
-      payload.append('guests', formData.guests);
-
-      await fetch(scriptUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        body: payload,
+      // The RSVP tab has no attendance column, so a decline is recorded under Guests.
+      await postToSheet({
+        sheet: 'RSVP',
+        fullName,
+        guests: formData.attending ? String(formData.guests) : 'Not attending',
       });
-
-      setStatus('success');
-      toast.success('ඔබගේ පිළිතුර අපට ලැබුණි!');
-      setFormData({ fullName: inviteeName, guests: '1' });
     } catch (error) {
       console.error('Error sending RSVP: ', error);
       setStatus('error');
       toast.error('පණිවිඩය යැවීමට නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.');
+      return;
     }
+
+    setStatus('success');
+    toast.success('ඔබගේ පිළිතුර අපට ලැබුණි!');
   };
 
+  const attendanceOptions = [
+    { value: true, label: 'සතුටින් සහභාගි වෙමි' },
+    { value: false, label: 'සහභාගි විය නොහැක' },
+  ];
+
   return (
-    <div className="max-w-5xl mx-auto px-6 relative py-10">
-      {/* Premium ambient backdrop & glows */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-radial from-brand-lavender/15 to-transparent rounded-full blur-[100px] pointer-events-none -z-10" />
+    <div className="max-w-xl mx-auto px-5 relative py-10">
+      <div className="text-center mb-20">
+        <span className="block text-brand-plum text-base font-bold mb-4 font-sinhala">
+          කරුණාකර දැනුම් දෙන්න
+        </span>
+        <h2 className="text-4xl sm:text-5xl font-display text-stone-800 leading-tight mb-5">
+          පැමිණීම <span className="text-brand-plum">තහවුරු</span> කරන්න
+        </h2>
+        <p className="text-stone-500 font-sinhala text-lg leading-relaxed">
+          {inviteeName ? `${inviteeName}, ` : ''}ඔබගේ පැමිණීම අපට මහත් සතුටකි. කරුණාකර ඔබගේ පැමිණීම පහතින් තහවුරු කරන්න.
+        </p>
+      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        transition={{ duration: 1, ease: "easeOut" }}
-        className="glass p-10 sm:p-14 lg:p-16 rounded-[3rem] border border-white/40 shadow-[0_30px_60px_rgba(176,137,104,0.1)] relative overflow-hidden bg-white/60 backdrop-blur-3xl lg:flex items-center gap-16"
+        transition={{ duration: 1, ease: 'easeOut' }}
+        className="relative rounded-t-[10rem] rounded-b-[2rem] border-2 border-brand-lavender bg-gradient-to-b from-white to-brand-blush shadow-[0_25px_50px_rgba(176,137,104,0.12)] px-7 sm:px-12 pt-28 pb-12"
       >
-        {/* Soft top border line */}
-        <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-brand-rose via-brand-plum/80 to-brand-rose" />
+        {/* Inner arch line */}
+        <div className="absolute inset-2.5 rounded-t-[9.4rem] rounded-b-[1.5rem] border border-brand-rose pointer-events-none" />
 
-        {/* Left Side: Elegant Text */}
-        <div className="lg:w-1/2 lg:pr-10 mb-12 lg:mb-0 relative text-center lg:text-left">
-          <Sparkles className="absolute -top-6 -left-6 w-12 h-12 text-brand-lavender/30 animate-pulse" />
-
-          <div className="inline-flex items-center justify-center lg:justify-start gap-4 mb-6">
-            <span className="text-brand-plum uppercase tracking-[0.5em] text-sm sm:text-base font-bold drop-shadow-sm font-sans">
-              කරුණාකර දැනුම් දෙන්න
-            </span>
-            <div className="hidden lg:block w-16 h-[1px] bg-gradient-to-r from-brand-plum/60 to-transparent" />
-          </div>
-
-          <h2 className="text-5xl sm:text-6xl font-display text-stone-800 tracking-tight leading-[1.1] mb-6 drop-shadow-sm">
-            පැමිණීම <span className="italic font-light text-brand-plum">තහවුරු</span> කරන්න
-          </h2>
-
-          <p className="text-stone-500/90 font-sinhala text-lg leading-relaxed mb-6">
-            {inviteeName
-              ? `${inviteeName}, ඔබගේ පැමිණීම අපට මහත් සතුටකි. කරුණාකර ඔබගේ පැමිණීම පහතින් තහවුරු කරන්න.`
-              : `ඔබගේ පැමිණීම අපට මහත් සතුටකි. කරුණාකර ඔබගේ පැමිණීම පහතින් තහවුරු කරන්න.`
-            }
-          </p>
-
-          <div className="w-12 h-[1px] bg-brand-lavender/50 mx-auto lg:mx-0" />
-
-          <div className="mt-6 font-sinhala text-lg text-stone-600">
-            <p className="mb-3">පැමිණීමට නොහැකි නම් පමණක් කරුණාකර අමතන්න:</p>
-            <p>චමිකා: <a href="tel:+94761687220" className="text-brand-plum font-bold whitespace-nowrap">076 168 7220</a></p>
-            <p>පසිඳු: <a href="tel:+94772551400" className="text-brand-plum font-bold whitespace-nowrap">077 255 1400</a></p>
-          </div>
+        {/* Heart badge */}
+        <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-20 h-20 rounded-full border-[5px] border-white bg-gradient-to-br from-brand-rose to-brand-lavender shadow-lg flex items-center justify-center">
+          <Heart className="w-8 h-8 text-brand-plum fill-brand-plum" />
         </div>
 
-        {/* Right Side: Flowing Form */}
-        <div className="lg:w-1/2 relative z-10">
+        <div className="relative">
           <AnimatePresence mode="wait">
             {status === 'success' ? (
               <motion.div
@@ -105,18 +104,19 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ inviteeName = '', eventName 
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="text-center py-16 px-8 bg-white/70 rounded-[2rem] border border-white shadow-xl"
+                className="text-center py-8"
               >
-                <div className="w-24 h-24 bg-green-50/80 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner border border-green-100">
-                  <CheckCircle className="w-12 h-12 text-green-500" />
-                </div>
-                <h3 className="text-4xl font-display text-stone-800 mb-4 tracking-tight drop-shadow-sm">ස්තූතියි</h3>
-                <p className="text-stone-500/90 leading-relaxed font-serif text-lg mb-8 font-sinhala">
-                  ඔබගේ පිළිතුර අපට ලැබුණි. ඔබත් සමඟ මෙම දිනය සැමරීමට අපි මඟ බලා සිටිමු!
+                <CheckCircle className="w-16 h-16 text-brand-plum mx-auto mb-6" />
+                <h3 className="text-4xl font-display text-brand-plum mb-4">ස්තූතියි</h3>
+                <p className="text-stone-600 leading-relaxed text-lg mb-8 font-sinhala">
+                  {formData.attending
+                    ? 'ඔබගේ පිළිතුර අපට ලැබුණි. ඔබත් සමඟ මෙම දිනය සැමරීමට අපි මඟ බලා සිටිමු!'
+                    : 'ඔබගේ පිළිතුර අපට ලැබුණි. දැනුම් දීම ගැන ස්තූතියි.'}
                 </p>
                 <button
+                  type="button"
                   onClick={() => setStatus('idle')}
-                  className="px-6 py-2 rounded-full border border-brand-lavender/30 text-brand-plum font-sans text-sm tracking-[0.2em] uppercase hover:bg-brand-lavender/10 transition-all duration-300 shadow-sm"
+                  className="px-6 py-3 rounded-full border border-brand-lavender text-brand-plum font-sinhala text-base hover:bg-brand-rose/50 transition-all duration-300"
                 >
                   පිළිතුර යාවත්කාලීන කරන්න
                 </button>
@@ -128,59 +128,96 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ inviteeName = '', eventName 
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onSubmit={handleSubmit}
-                className="space-y-6 bg-white/40 p-8 sm:p-10 rounded-[2.5rem] border border-white shadow-[0_15px_30px_rgba(0,0,0,0.05)]"
+                className="space-y-8"
               >
                 <div>
-                  <label className="block text-sm uppercase tracking-[0.2em] font-bold text-stone-500 mb-3 ml-2 font-sans">සම්පූර්ණ නම</label>
+                  <label htmlFor="rsvp-name" className={labelClass}>සම්පූර්ණ නම</label>
                   <input
+                    id="rsvp-name"
                     required
                     type="text"
-                    placeholder="උදා: නිමල් සහ කමලා"
-                    className="w-full bg-white/80 px-6 py-4 rounded-full border border-stone-200/60 focus:ring-2 focus:ring-brand-lavender/30 focus:border-brand-plum/40 outline-none transition-all duration-300 font-serif italic text-lg shadow-inner placeholder:text-stone-300"
+                    placeholder="ඔබගේ නම"
+                    className={fieldClass}
                     value={formData.fullName}
                     onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm uppercase tracking-[0.2em] font-bold text-stone-500 mb-3 ml-2 font-sans">පැමිණෙන සංඛ්‍යාව</label>
-                  <div className="relative group">
-                    <select
-                      className="w-full bg-white/80 px-6 py-4 rounded-full border border-stone-200/60 focus:ring-2 focus:ring-brand-lavender/30 focus:border-brand-plum/40 outline-none transition-all duration-300 appearance-none font-serif italic text-lg shadow-inner text-stone-700 cursor-pointer"
-                      value={formData.guests}
-                      onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
-                    >
-                      <option value="1">මම පමණයි (1)</option>
-                      <option value="2">දෙදෙනෙක් පැමිණේ (2)</option>
-                      <option value="3">තිදෙනෙක් පැමිණේ (3)</option>
-                      <option value="4">සිව්දෙනෙක් පැමිණේ (4)</option>
-                      <option value="5">පස්දෙනෙක් පැමිණේ (5)</option>
-                    </select>
-                    <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none text-brand-plum transition-transform duration-300 group-hover:scale-110">
-                      <Heart className="w-5 h-5 fill-brand-lavender/30 drop-shadow-sm" />
-                    </div>
+                <div role="group" aria-labelledby="rsvp-attending">
+                  <span id="rsvp-attending" className={labelClass}>සහභාගි වෙනවාද?</span>
+                  <div className="grid grid-cols-2 gap-3">
+                    {attendanceOptions.map(({ value, label }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        aria-pressed={formData.attending === value}
+                        onClick={() => setFormData({ ...formData, attending: value })}
+                        className={`px-3 py-4 rounded-2xl border font-sinhala text-lg leading-relaxed transition-all duration-300 ${
+                          formData.attending === value
+                            ? 'bg-stone-800 border-stone-800 text-brand-rose shadow-lg'
+                            : 'bg-white border-brand-lavender/60 text-stone-600'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
+                {formData.attending && (
+                  <div role="group" aria-labelledby="rsvp-guests">
+                    <span id="rsvp-guests" className={labelClass}>පැමිණෙන ගණන</span>
+                    <div className="flex items-center justify-center gap-10">
+                      <button
+                        type="button"
+                        aria-label="අඩු කරන්න"
+                        disabled={formData.guests <= 1}
+                        onClick={() => setFormData(prev => ({ ...prev, guests: Math.max(1, prev.guests - 1) }))}
+                        className={stepperClass}
+                      >
+                        <Minus className="w-5 h-5" />
+                      </button>
+                      <span aria-live="polite" className="w-10 text-center text-5xl font-bold text-brand-plum font-display">
+                        {formData.guests}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="වැඩි කරන්න"
+                        disabled={formData.guests >= MAX_GUESTS}
+                        onClick={() => setFormData(prev => ({ ...prev, guests: Math.min(MAX_GUESTS, prev.guests + 1) }))}
+                        className={stepperClass}
+                      >
+                        <Plus className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
 
-                <div className="pt-4">
-                  <button
-                    disabled={status === 'loading'}
-                    type="submit"
-                    className="w-full bg-stone-800 text-brand-rose py-5 rounded-full font-sans tracking-[0.3em] font-bold text-sm uppercase hover:bg-stone-900 transition-all duration-300 shadow-[0_10px_20px_rgba(0,0,0,0.15)] hover:shadow-[0_15px_30px_rgba(0,0,0,0.25)] active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-70"
-                  >
-                    {status === 'loading' ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      'පැමිණීම තහවුරු කරන්න'
-                    )}
-                  </button>
-                </div>
+                <button
+                  disabled={status === 'loading'}
+                  type="submit"
+                  className="w-full bg-stone-800 hover:bg-stone-900 text-brand-rose py-5 rounded-full font-sinhala font-semibold text-lg shadow-[0_12px_25px_rgba(0,0,0,0.15)] transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-70"
+                >
+                  {status === 'loading' ? (
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                  ) : (
+                    <>
+                      <Send className="w-5 h-5" />
+                      පිළිතුර යවන්න
+                    </>
+                  )}
+                </button>
               </motion.form>
             )}
           </AnimatePresence>
         </div>
       </motion.div>
+
+      <div className="mt-10 text-center font-sinhala text-lg text-stone-600">
+        <p className="mb-3">පැමිණීමට නොහැකි නම් පමණක් කරුණාකර අමතන්න:</p>
+        <p>චමිකා: <a href="tel:+94761687220" className="text-brand-plum font-bold whitespace-nowrap">076 168 7220</a></p>
+        <p>පසිඳු: <a href="tel:+94772551400" className="text-brand-plum font-bold whitespace-nowrap">077 255 1400</a></p>
+      </div>
     </div>
   );
 };
