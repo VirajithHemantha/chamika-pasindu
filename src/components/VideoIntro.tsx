@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 
 interface VideoIntroProps {
   key?: React.Key;
@@ -15,7 +15,42 @@ export function VideoIntro({
   readyToTransition = true,
 }: VideoIntroProps) {
   const [stage, setStage] = useState<'intro' | 'exiting'>('intro');
+  const [videoBlocked, setVideoBlocked] = useState(false);
   const completedRef = useRef(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  // Low Power Mode / data saver can refuse even muted autoplay. When that
+  // happens, swap in an animated image, which those modes do not block.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let cancelled = false;
+
+    // React sets `muted` only as a property; some browsers check the attribute.
+    video.muted = true;
+    video.defaultMuted = true;
+
+    const tryPlay = () => {
+      video.play()?.catch((err: unknown) => {
+        // AbortError only means the attempt was interrupted, not refused.
+        if (!cancelled && (err as DOMException)?.name !== 'AbortError') {
+          setVideoBlocked(true);
+        }
+      });
+    };
+    const resume = () => {
+      if (!document.hidden && video.paused) tryPlay();
+    };
+
+    tryPlay();
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', resume);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('pageshow', resume);
+    };
+  }, []);
 
   const handleEnter = () => {
     if (!readyToTransition || completedRef.current) return;
@@ -59,6 +94,13 @@ export function VideoIntro({
           z-index: 1;
         }
         
+        /* Hide the play button iOS draws when it refuses autoplay */
+        .intro-video::-webkit-media-controls,
+        .intro-video::-webkit-media-controls-start-playback-button {
+          display: none !important;
+          -webkit-appearance: none;
+        }
+
         .intro-overlay {
           position: absolute;
           inset: 0;
@@ -110,14 +152,27 @@ export function VideoIntro({
       <div className={`intro-scene ${stage === 'exiting' ? 'is-exiting' : ''}`}>
         {stage === 'intro' && (
           <>
-            <video 
-              className="intro-video"
-              src="/intro-video.mp4"
-              autoPlay 
-              muted 
-              loop 
-              playsInline
-            />
+            {videoBlocked ? (
+              <img
+                className="intro-video"
+                src="/intro-fallback.webp"
+                alt=""
+                style={{ background: 'url(/intro-poster.jpg) center / cover' }}
+              />
+            ) : (
+              <video
+                ref={videoRef}
+                className="intro-video"
+                src="/intro-video.mp4"
+                poster="/intro-poster.jpg"
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                onError={() => setVideoBlocked(true)}
+              />
+            )}
             <div className="intro-overlay" />
             <div className="intro-content">
               <div className="mt-12 mb-auto text-white drop-shadow-md">

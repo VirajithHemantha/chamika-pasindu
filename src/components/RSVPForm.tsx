@@ -1,15 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle, Loader2, Heart, Minus, Plus, Send } from 'lucide-react';
+import { CheckCircle, Loader2, Heart, Send } from 'lucide-react';
 import { toast } from 'sonner';
-
-const MAX_GUESTS = 5;
 
 const labelClass = 'block text-lg font-semibold text-stone-600 mb-3 font-sinhala';
 const fieldClass =
   'w-full bg-white px-5 py-4 rounded-2xl border border-brand-lavender/60 focus:ring-2 focus:ring-brand-lavender/30 focus:border-brand-plum outline-none transition-all duration-300 font-sinhala text-lg text-stone-700 placeholder:text-stone-400';
-const stepperClass =
-  'w-14 h-14 rounded-full border border-brand-lavender bg-brand-rose/50 text-brand-plum flex items-center justify-center transition-all duration-300 active:scale-95 disabled:opacity-40';
 
 interface RSVPFormProps {
   inviteeName?: string;
@@ -21,7 +17,6 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ inviteeName = '', eventName 
   const [formData, setFormData] = useState({
     fullName: inviteeName,
     attending: true,
-    guests: 1,
   });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const scriptUrl = "https://script.google.com/macros/s/AKfycbyRZuhwuXm85feviA51U5gxOvaomouPDJk66RHI4SgtucBmf-UMRu-zBKI3mE9VpmQ1LA/exec";
@@ -45,11 +40,11 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ inviteeName = '', eventName 
     const fullName = formData.fullName.trim();
 
     try {
-      // The RSVP tab has no attendance column, so a decline is recorded under Guests.
+      // The RSVP tab has no attendance column, so the answer is recorded under Guests.
       await postToSheet({
         sheet: 'RSVP',
         fullName,
-        guests: formData.attending ? String(formData.guests) : 'Not attending',
+        guests: formData.attending ? 'Attending' : 'Not attending',
       });
     } catch (error) {
       console.error('Error sending RSVP: ', error);
@@ -163,35 +158,6 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ inviteeName = '', eventName 
                     ))}
                   </div>
                 </div>
-
-                {formData.attending && (
-                  <div role="group" aria-labelledby="rsvp-guests">
-                    <span id="rsvp-guests" className={labelClass}>පැමිණෙන ගණන</span>
-                    <div className="flex items-center justify-center gap-10">
-                      <button
-                        type="button"
-                        aria-label="අඩු කරන්න"
-                        disabled={formData.guests <= 1}
-                        onClick={() => setFormData(prev => ({ ...prev, guests: Math.max(1, prev.guests - 1) }))}
-                        className={stepperClass}
-                      >
-                        <Minus className="w-5 h-5" />
-                      </button>
-                      <span aria-live="polite" className="w-10 text-center text-5xl font-bold text-brand-plum font-display">
-                        {formData.guests}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="වැඩි කරන්න"
-                        disabled={formData.guests >= MAX_GUESTS}
-                        onClick={() => setFormData(prev => ({ ...prev, guests: Math.min(MAX_GUESTS, prev.guests + 1) }))}
-                        className={stepperClass}
-                      >
-                        <Plus className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
 
                 <button
                   disabled={status === 'loading'}
