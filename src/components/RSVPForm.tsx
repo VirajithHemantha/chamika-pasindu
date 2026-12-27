@@ -181,7 +181,7 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ inviteeName = '', eventName 
 
       <div className="mt-10 text-center font-sinhala text-lg text-stone-600">
         <p className="mb-3">පැමිණීමට නොහැකි නම් පමණක් කරුණාකර අමතන්න:</p>
-        <p>චමිකා: <a href="tel:+94761687220" className="text-brand-plum font-bold whitespace-nowrap">076 168 7220</a></p>
+        <p>චාමිකා: <a href="tel:+94761687220" className="text-brand-plum font-bold whitespace-nowrap">076 168 7220</a></p>
         <p>පසිඳු: <a href="tel:+94772551400" className="text-brand-plum font-bold whitespace-nowrap">077 255 1400</a></p>
       </div>
     </div>
